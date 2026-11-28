@@ -1,0 +1,87 @@
+# radxa-zero-3w-imx-415
+
+Device-tree overlay for a **Sony IMX415** (4K, 4-lane MIPI) camera module on the **Radxa Zero 3W** (RK3566), using the Rockchip ISP.
+
+Streaming, 3A and tuning software that uses this overlay: [zero-camera](https://github.com/timothyhalim/zero-camera) (includes this repo as a submodule).
+
+## Tested with
+
+| | |
+|---|---|
+| Board | Radxa Zero 3W (`Radxa ZERO 3`, RK3566) |
+| OS | Armbian 26.11.3 stable, Ubuntu 26.04 "resolute", Minimal (CLI) |
+| Kernel | `6.1.172-vendor-rk35xx` (Armbian **vendor** branch = Rockchip BSP kernel) |
+| Packages | `linux-image-vendor-rk35xx` / `linux-dtb-vendor-rk35xx` 26.11.3 |
+| Base DTB | `rockchip/rk3566-radxa-zero3.dtb` |
+| Overlay tool | `armbian-add-overlay` (DTC 1.7.2) |
+| Camera | IMX415 module with its own oscillator and a manual IR-cut switch, on the 22-pin CSI connector; answers at I2C address **0x37** |
+
+**Other OSes or kernels may differ.** In particular:
+
+- **Mainline kernels do not work** (tested: Armbian `current` 6.18.65). They have none of the node labels this overlay targets (`csi2_dphy0`, `rkisp_vir0`, `rkcif`...) and no ISP or IMX415 driver for this SoC. Use a Rockchip BSP ("vendor", 5.10 or 6.1) kernel.
+- **Radxa OS / other BSP images** should have the same labels, but install overlays differently (e.g. `rsetup` instead of `armbian-add-overlay`), and their base DTB name may differ. Check the labels below before using it.
+- **Other IMX415 modules** may answer at `0x1a` (Sony's usual address) and may need the SoC to supply the clock. See [Adapting](#adapting).
+
+## Install (Armbian)
+
+```sh
+sudo armbian-add-overlay imx_415.dts
+sudo reboot
+```
+
+`armbian-add-overlay` compiles with `dtc` without the C preprocessor, which is why the file uses plain numbers instead of `#include` macros (`RK_PC6` = `22`, `GPIO_ACTIVE_HIGH` = `0`).
+
+The base DTB must be the vendor one. `/boot/armbianEnv.txt` needs:
+
+```
+fdtfile=rockchip/rk3566-radxa-zero3.dtb
+```
+
+Armbian's vendor image sets this. If you switch an existing mainline install to the vendor kernel with `apt`, add it yourself: the mainline name (`rk3566-radxa-zero-3w.dtb`) does not exist in the vendor DTB folder and the board will not boot.
+
+Other systems: compile with `dtc -@ -I dts -O dtb -o imx415.dtbo imx_415.dts` and load the `.dtbo` with your bootloader's overlay mechanism.
+
+## Check it works
+
+```sh
+dmesg | grep -E "imx415|csi2-dphy0"
+# imx415 2-0037: Detected imx415 id 0000e0
+# rockchip-csi2-dphy csi2-dphy0: dphy0 matches m00_b_imx415 2-0037:bus type 5
+# (and no "clear unready subdev num: 1" from rkisp)
+
+v4l2-ctl --list-devices          # rkisp_mainpath, rkisp_selfpath, ... appear
+```
+
+The image will be green and dark until a 3A engine (Rockchip `rkaiq`) runs. See [zero-camera](https://github.com/timothyhalim/zero-camera) for that.
+
+## What the overlay does
+
+| Part | Setting |
+|---|---|
+| Sensor | `sony,imx415` on `i2c2` (pins `i2c2m1_xfer`), `reg = <0x37>` |
+| Lanes | 4 (`data-lanes = <1 2 3 4>`) |
+| Clock | `fixed-clock` 37.125 MHz: describes the module's own oscillator (the 22-pin connector carries no clock). The Rockchip driver's modes assume 37.125 MHz. |
+| Power | `GPIO3_C6` as an always-on `regulator-fixed`. The sensor node does not claim it again (that would fail with `-EBUSY`). |
+| Pipeline | sensor -> `csi2_dphy0` -> `rkisp_vir0` (ISP). `csi2_dphy_hw`, `rkisp`, `rkisp_mmu`, `rkcif`, `rkcif_mmu` enabled. |
+| IQ file name | Module name `RADXA-CAMERA-4K`, lens `default`. rkaiq loads `/etc/iqfiles/imx415_RADXA-CAMERA-4K_default.json`. |
+
+Required labels in the base DTB: `csi2_dphy_hw`, `csi2_dphy0`, `rkisp_vir0`, `rkisp`, `rkisp_mmu`, `rkcif`, `rkcif_mmu`, `i2c2`, `i2c2m1_xfer`, `gpio3`. Check with:
+
+```sh
+ls /proc/device-tree/__symbols__/ | grep -E "csi2_dphy|rkisp|rkcif|i2c2"
+```
+
+## Adapting
+
+- **Nothing on I2C:** run `sudo i2cdetect -y -r 2` with the overlay loaded (the bus must be enabled). Set `reg` to the address that shows up, and rename the node (`imx415@37`) to match. To confirm it is an IMX415, read the chip ID: `sudo i2ctransfer -f -y 2 w2@0x37 0x31 0x1a r1` returns `0xe0`.
+- **`xvclk mismatched` in dmesg:** set `clock-frequency` to your module's oscillator.
+- **Module without its own oscillator:** a fixed-clock won't help; it needs a clock from the SoC (`CLK_CIF_OUT`), which the Zero 3W's 22-pin connector does not carry.
+- **2-lane module:** set `data-lanes = <1 2>` in both places, if the driver has a 2-lane mode.
+
+## Raw capture warning
+
+Do not stream from `rkisp_rawwr0`. On this ISP (RK3566, ISP21) in normal (non-HDR) mode it crashes the kernel driver (NULL dereference in `dmatx_is_stream_stopped`). Raw capture needs the VICAP (`rkcif_mipi_lvds`) path, which this overlay does not set up.
+
+## Credits
+
+Started from the attempt in the Radxa forum thread [IMX415 camera for Zero 3W](https://forum.radxa.com/t/imx415-camera-for-zero-3w/25893) and Radxa's `radxa-zero3-radxa-camera-8m` overlay (the IMX219 version for the same board).
