@@ -43,6 +43,12 @@ sudo gpioset -c gpiochip4 16=0   # night: filter out
 
 [zero-camera](https://github.com/timothyhalim/zero-camera)'s `aiqd` holds this line, sets day at startup, and switches it with a Night mode toggle (which also makes the picture black and white).
 
+| Day: pin high, filter in, colour | Night: pin low, filter out, black and white |
+|---|---|
+| ![Day mode](images/ircut-day.jpg) | ![Night mode](images/ircut-night.jpg) |
+
+Same scene, seconds apart, indoors under warm room light. In night mode the room looks brighter because the sensor also picks up the light's infrared.
+
 ![Radxa Zero 3W CSI connector schematic](images/zero3w-csi-schematic.webp)
 
 **Other OSes or kernels may differ.** In particular:
