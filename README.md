@@ -24,12 +24,17 @@ Streaming, 3A and tuning software that uses this overlay: [zero-camera](https://
 | Similar module, with docs | [Waveshare IMX415-98 IR-CUT Camera](https://www.waveshare.com/imx415-98-ir-cut-camera.htm) |
 | Camera drawing and pinout | [images/camera-schematic.png](images/camera-schematic.png) (from a [Radxa forum upload](https://forum.radxa.com/uploads/default/original/2X/8/86f8e150a86ad1d3dbbd7b0509ada8ffdd5bbca3.png)) |
 | Zero 3W CSI connector | [images/zero3w-csi-pinout.webp](images/zero3w-csi-pinout.webp) (from [Radxa docs](https://docs.radxa.com/en/assets/images/zero3w-csi1-d5883d3d98730b115b678c138dd59bfb.webp)) |
+| Zero 3W CSI schematic | [images/zero3w-csi-schematic.webp](images/zero3w-csi-schematic.webp) (from [Radxa docs, camera page](https://docs.radxa.com/en/zero/zero3/accessories/camera)) |
 
 Module per its drawing: **WX-8M415-4Lane (98° IRCUT)**, IMX415 (3864x2192), 3.95 mm lens, F2.0, 98° field of view, 1/2.8", focus 20 cm to infinity. 22-pin connector: power, I2C (SDA/SCL), **IR-CUT (pin 5)**, **GPIO-H (pin 6)**, 4 data lanes + clock lane. The module and the Zero 3W number the connector from opposite ends (module pin 1 = +3.3 V, board pin 1 = GND); the cable handles that.
 
 ![Camera module drawing and 22-pin connector](images/camera-schematic.png)
 
 ![Radxa Zero 3W CSI connector pin 1 / pin 22](images/zero3w-csi-pinout.webp)
+
+Board side of the connector (Radxa schematic): pin 17 `GPIO0` = `CAMERAB_PDN_L` (camera power, `GPIO3_C6` in this overlay), pin 18 `GPIO1` = `CIF_CLKOUT` (`GPIO4_C0`), I2C on pins 20/21 (`I2C2_M1`). With the reversed numbering (board pin = 23 - module pin), the module's **IR-CUT** (pin 5) lands on board pin 18 `CIF_CLKOUT`, and its **GPIO-H** (pin 6) on board pin 17 `CAMERAB_PDN_L`.
+
+![Radxa Zero 3W CSI connector schematic](images/zero3w-csi-schematic.webp)
 
 **Other OSes or kernels may differ.** In particular:
 
