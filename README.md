@@ -52,7 +52,66 @@ dmesg | grep -E "imx415|csi2-dphy0"
 v4l2-ctl --list-devices          # rkisp_mainpath, rkisp_selfpath, ... appear
 ```
 
-The image will be green and dark until a 3A engine (Rockchip `rkaiq`) runs. See [zero-camera](https://github.com/timothyhalim/zero-camera) for that.
+The image will be green and dark until a 3A engine (Rockchip `rkaiq`) runs. See below.
+
+## Use with rkaiq (3A: auto exposure, white balance)
+
+The ISP needs Rockchip's 3A engine to set exposure, gain, white balance and colour. Without it you get the raw default: a dark, green image.
+
+1. **Install rkaiq for the RK356x ISP (ISP21).** Radxa's prebuilt package, v6.9.0, works with the 6.1 vendor kernel above:
+
+   ```sh
+   wget https://dl.radxa.com/tools/windows/camera_engine_rkaiq_rk3568_rkaiq_v6.9.0_arm64.deb
+   sudo apt install -y ./camera_engine_rkaiq_rk3568_rkaiq_v6.9.0_arm64.deb libdrm2
+   ```
+
+   It installs `/usr/bin/rkaiq_3A_server` and the `rkaiq_3A` service, which starts 3A automatically whenever an app streams from `rkisp_mainpath`.
+
+2. **Add an IMX415 tuning (IQ) file.** Rockchip ships none for ISP21. Firefly's ISP21 IMX415 file works:
+
+   ```sh
+   IQ=/etc/iqfiles/imx415_CMK-OT2022-PX1_IR0147-50IRC-8M-F20.json
+   sudo wget -O $IQ "https://gitlab.com/firefly-linux/external/camera_engine_rkaiq/-/raw/rk356x/firefly-5.10/rkaiq/iqfiles/isp21/imx415_CMK-OT2022-PX1_IR0147-50IRC-8M-F20.json"
+   ```
+
+3. **Name it the way rkaiq looks for it.** rkaiq loads `/etc/iqfiles/<sensor>_<module>_<lens>.json`, using the module and lens names from this overlay (`rockchip,camera-module-name`, `rockchip,camera-module-lens-name`). Case matters.
+
+   ```sh
+   sudo ln -sf $(basename $IQ) /etc/iqfiles/imx415_RADXA-CAMERA-4K_default.json
+   ```
+
+4. **Optional: fixed 30 fps.** By default auto exposure lowers the frame rate to 20 fps in dim light to gain exposure time. To keep 30 fps (it uses more gain instead):
+
+   ```sh
+   sudo python3 - $IQ <<'EOF'
+   import json, sys
+   d = json.load(open(sys.argv[1]))
+   m = d["main_scene"][0]["sub_scene"][0]["scene_isp21"]["ae_calib"]["CommCtrl"]["AecFrameRateMode"]
+   m["isFpsFix"], m["FpsValue"] = 1, 30
+   json.dump(d, open(sys.argv[1], "w"), indent="\t")
+   EOF
+   ```
+
+5. **Restart and check.**
+
+   ```sh
+   sudo systemctl restart rkaiq_3A
+   journalctl -t rkaiq -b | grep "sysctl_init success"   # shows the IQ file it loaded
+   v4l2-ctl -d /dev/video0 --set-fmt-video=width=1920,height=1080,pixelformat=NV12 \
+     --stream-mmap=3 --stream-skip=90 --stream-count=1 --stream-to=frame.nv12
+   ```
+
+   `Bad media topology for: /dev/mediaN` lines are normal: they are the other media devices (decoders etc.). `/dev/media0` is the camera.
+
+The tuning file comes from a different IMX415 module, so colours are close but not exact. Tune `cproc` (brightness/contrast/saturation/hue) and `wb_v21` in the JSON, then restart `rkaiq_3A`. For live tuning from a web page, see [zero-camera](https://github.com/timothyhalim/zero-camera).
+
+## Reference image
+
+Straight from this setup, no editing: Armbian vendor 6.1, this overlay, rkaiq with the IQ file above at its default tuning (neutral colour, auto white balance), IR-cut filter in. Taken indoors under warm room light.
+
+![Reference frame](reference.jpg)
+
+1920x1080 from the ISP main path (full 3864x2192 sensor readout, scaled by the ISP), saved via the hardware H.264 → JPEG path. The module is mounted upside down here, so the sensor's mirror + flip readout is on to make it upright.
 
 ## What the overlay does
 
