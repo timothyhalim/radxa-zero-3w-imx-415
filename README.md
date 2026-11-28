@@ -114,13 +114,25 @@ The ISP needs Rockchip's 3A engine to set exposure, gain, white balance and colo
 
 The tuning file comes from a different IMX415 module, so colours are close but not exact. Tune `cproc` (brightness/contrast/saturation/hue) and `wb_v21` in the JSON, then restart `rkaiq_3A`. For live tuning from a web page, see [zero-camera](https://github.com/timothyhalim/zero-camera).
 
-## Reference image
+## Reference images
 
-Straight from this setup, no editing: Armbian vendor 6.1, this overlay, rkaiq with the IQ file above at its default tuning (neutral colour, auto white balance), IR-cut filter in. Taken indoors under warm room light.
+Frames straight from this setup, no editing: Armbian vendor 6.1, this overlay, rkaiq with the IQ file above, IR-cut filter in, indoors under warm room light. Each is 1920x1080 from the ISP main path (full 3864x2192 sensor readout, scaled by the ISP), saved via the hardware H.264 → JPEG path. The module is mounted upside down, so the sensor's mirror + flip readout is on to make it upright.
 
-![Reference frame](reference.jpg)
+**Default tuning** (IQ file as downloaded: neutral colour, auto white balance):
 
-1920x1080 from the ISP main path (full 3864x2192 sensor readout, scaled by the ISP), saved via the hardware H.264 → JPEG path. The module is mounted upside down here, so the sensor's mirror + flip readout is on to make it upright.
+![Frame with default tuning](images/sample-default-tuning.jpg)
+
+**Hand-tuned** (brightness, contrast, saturation, hue and manual white balance adjusted with [zero-camera](https://github.com/timothyhalim/zero-camera)'s tuning page):
+
+![Frame with hand tuning](images/sample-tuned.jpg)
+
+## The setup
+
+Radxa Zero 3W with the IMX415 module on the 22-pin CSI connector, showing the live camera picture on an 800x480 HDMI screen:
+
+| Board, camera and screen | Camera pointed at the monitor |
+|---|---|
+| ![Board, camera module and HDMI screen](images/setup-board-closeup.jpg) | ![Desk view: camera, screen and monitor](images/setup-desk.jpg) |
 
 ## What the overlay does
 
