@@ -14,7 +14,7 @@ Streaming, 3A and tuning software that uses this overlay: [zero-camera](https://
 | Packages | `linux-image-vendor-rk35xx` / `linux-dtb-vendor-rk35xx` 26.11.3 |
 | Base DTB | `rockchip/rk3566-radxa-zero3.dtb` |
 | Overlay tool | `armbian-add-overlay` (DTC 1.7.2) |
-| Camera | IMX415 module with its own oscillator and a manual IR-cut switch, on the 22-pin CSI connector; answers at I2C address **0x37** |
+| Camera | IMX415 module with its own oscillator and an IR-cut filter (manual switch, or GPIO4_C0), on the 22-pin CSI connector; answers at I2C address **0x37** |
 
 ## Hardware
 
@@ -33,6 +33,15 @@ Module per its drawing: **WX-8M415-4Lane (98° IRCUT)**, IMX415 (3864x2192), 3.9
 ![Radxa Zero 3W CSI connector pin 1 / pin 22](images/zero3w-csi-pinout.webp)
 
 Board side of the connector (Radxa schematic): pin 17 `GPIO0` = `CAMERAB_PDN_L` (camera power, `GPIO3_C6` in this overlay), pin 18 `GPIO1` = `CIF_CLKOUT` (`GPIO4_C0`), I2C on pins 20/21 (`I2C2_M1`). With the reversed numbering (board pin = 23 - module pin), the module's **IR-CUT** (pin 5) lands on board pin 18 `CIF_CLKOUT`, and its **GPIO-H** (pin 6) on board pin 17 `CAMERAB_PDN_L`.
+
+**IR-cut control (tested):** drive `GPIO4_C0` as a plain GPIO: **high = filter in** (normal colour, day), **low = filter out** (IR passes, night). The filter clicks on each change. The overlay leaves the pin alone (it is free at boot), so set it yourself:
+
+```sh
+sudo gpioset -c gpiochip4 16=1   # day: filter in   (the level stays after the command exits)
+sudo gpioset -c gpiochip4 16=0   # night: filter out
+```
+
+[zero-camera](https://github.com/timothyhalim/zero-camera)'s `aiqd` holds this line, sets day at startup, and switches it with a Night mode toggle (which also makes the picture black and white).
 
 ![Radxa Zero 3W CSI connector schematic](images/zero3w-csi-schematic.webp)
 
