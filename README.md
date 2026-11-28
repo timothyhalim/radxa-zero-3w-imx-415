@@ -16,6 +16,15 @@ Streaming, 3A and tuning software that uses this overlay: [zero-camera](https://
 | Overlay tool | `armbian-add-overlay` (DTC 1.7.2) |
 | Camera | IMX415 module with its own oscillator and a manual IR-cut switch, on the 22-pin CSI connector; answers at I2C address **0x37** |
 
+## Hardware
+
+| | |
+|---|---|
+| Camera module used | [IMX415 camera (AliExpress)](https://www.aliexpress.com/item/1005008129613208.html) |
+| Similar module, with docs | [Waveshare IMX415-98 IR-CUT Camera](https://www.waveshare.com/imx415-98-ir-cut-camera.htm) |
+| Camera schematic | [Schematic (Radxa forum upload)](https://forum.radxa.com/uploads/default/original/2X/8/86f8e150a86ad1d3dbbd7b0509ada8ffdd5bbca3.png) |
+| Zero 3W CSI connector | [CSI pinout (Radxa docs)](https://docs.radxa.com/en/assets/images/zero3w-csi1-d5883d3d98730b115b678c138dd59bfb.webp) |
+
 **Other OSes or kernels may differ.** In particular:
 
 - **Mainline kernels do not work** (tested: Armbian `current` 6.18.65). They have none of the node labels this overlay targets (`csi2_dphy0`, `rkisp_vir0`, `rkcif`...) and no ISP or IMX415 driver for this SoC. Use a Rockchip BSP ("vendor", 5.10 or 6.1) kernel.
