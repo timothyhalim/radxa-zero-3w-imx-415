@@ -126,6 +126,24 @@ Frames straight from this setup, no editing: Armbian vendor 6.1, this overlay, r
 
 ![Frame with hand tuning](images/sample-tuned.jpg)
 
+## Reference videos and the 4K bottleneck
+
+5-second clips recorded straight from the ISP main path with the hardware encoder (Rockchip MPP via `mpph264enc` / `mpph265enc`), hand-tuned, GOP 30, into MP4:
+
+| Clip | Resolution | Codec, bitrate | Real frame rate | Size |
+|---|---|---|---|---|
+| [sample-1080p-h264.mp4](videos/sample-1080p-h264.mp4) | 1920x1080 | H.264, 6 Mbit/s | **30 fps** | 3.5 MB |
+| [sample-4k-h265.mp4](videos/sample-4k-h265.mp4) | 3840x2160 | H.265, 16 Mbit/s | **~11 fps** | 9.6 MB |
+| (not included) | 3840x2160 | H.264, 20 Mbit/s | ~10 fps | 12 MB |
+
+**The bottleneck is the RK3566's hardware video encoder**, not the sensor, ISP or CPU:
+
+- The sensor reads out 3864x2192 at 30 fps, and the ISP outputs 3840x2160 NV12 at 30 fps: 4K still frames come out at full speed (`mppjpegenc` handles them fine).
+- The H.264/H.265 encoder is rated for 1080p60, i.e. about 124 Mpixel/s. 4K30 needs 249 Mpixel/s, so the encoder manages about 11 fps at 4K, and the camera waits for it.
+- At 1080p30 the encoder has headroom; this is the practical maximum for smooth video on this SoC.
+
+So: smooth video at 1080p30, 4K for stills, or 4K video at ~11 fps (time-lapse or low-motion scenes). H.265 is slightly faster than H.264 and makes ~20% smaller files.
+
 ## The setup
 
 Radxa Zero 3W with the IMX415 module on the 22-pin CSI connector, showing the live camera picture on an 800x480 HDMI screen:
